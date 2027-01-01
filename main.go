@@ -3,6 +3,7 @@ package main
 import (
 	"image/color"
 	"log"
+	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -15,8 +16,15 @@ const (
 )
 
 type Game struct {
-	playerX float32
-	playerY float32
+	playerX  float32
+	playerY  float32
+	enemies  []Enemy
+	minuteur int
+}
+
+type Enemy struct {
+	enemyX float32
+	enemyY float32
 }
 
 func (g *Game) Update() error {
@@ -47,11 +55,42 @@ func (g *Game) Update() error {
 	if g.playerX > screenWidth-playerSize {
 		g.playerX = screenWidth - playerSize
 	}
+
+	for i := range g.enemies {
+		if g.enemies[i].enemyX < g.playerX {
+			g.enemies[i].enemyX += 1
+		}
+		if g.enemies[i].enemyX > g.playerX {
+			g.enemies[i].enemyX -= 1
+		}
+		if g.enemies[i].enemyY < g.playerY {
+			g.enemies[i].enemyY += 1
+		}
+		if g.enemies[i].enemyY > g.playerY {
+			g.enemies[i].enemyY -= 1
+		}
+	}
+
+	g.minuteur += 1
+	if g.minuteur >= 240 {
+		min := 0
+		max := screenWidth - playerSize
+
+		g.enemies = append(g.enemies, Enemy{
+			enemyX: float32(min + rand.IntN((max)-min+1)),
+			enemyY: float32(min + rand.IntN((max)-min+1)),
+		})
+
+		g.minuteur = 0
+	}
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	vector.FillRect(screen, g.playerX, g.playerY, playerSize, playerSize, color.White, true)
+	for i := range g.enemies {
+		vector.FillRect(screen, g.enemies[i].enemyX, g.enemies[i].enemyY, playerSize, playerSize, color.RGBA{255, 0, 0, 255}, true)
+	}
 
 }
 
@@ -66,6 +105,9 @@ func main() {
 	game := &Game{
 		playerX: 320,
 		playerY: 240,
+		enemies: []Enemy{
+			{enemyX: 50, enemyY: 50},
+		},
 	}
 	if err := ebiten.RunGame(game); err != nil {
 		log.Fatal(err)
