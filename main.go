@@ -8,6 +8,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
+const (
+	screenWidth  = 640
+	screenHeight = 480
+	playerSize   = 20
+)
+
 type Game struct {
 	playerX float32
 	playerY float32
@@ -26,21 +32,36 @@ func (g *Game) Update() error {
 	if ebiten.IsKeyPressed(ebiten.KeyRight) {
 		g.playerX += 3
 	}
+
+	if g.playerX < 0 {
+		g.playerX = 0
+	}
+
+	if g.playerY < 0 {
+		g.playerY = 0
+	}
+
+	if g.playerY > screenHeight-playerSize {
+		g.playerY = screenHeight - playerSize
+	}
+	if g.playerX > screenWidth-playerSize {
+		g.playerX = screenWidth - playerSize
+	}
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	vector.FillRect(screen, g.playerX, g.playerY, 20, 20, color.White, true)
+	vector.FillRect(screen, g.playerX, g.playerY, playerSize, playerSize, color.White, true)
 
 }
 
-func (g *Game) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
-	return 640, 480
+func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
+	return screenWidth, screenHeight
 
 }
 
 func main() {
-	ebiten.SetWindowSize(640, 480)
+	ebiten.SetWindowSize(screenWidth, screenHeight)
 	ebiten.SetWindowTitle("Grid Survivor")
 	game := &Game{
 		playerX: 320,
