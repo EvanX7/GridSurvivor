@@ -1,25 +1,28 @@
 package main
 
 import (
-	"image/color"
 	"log"
 	"math/rand/v2"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
 const (
-	screenWidth  = 640
-	screenHeight = 480
-	playerSize   = 20
+	screenWidth  = 1920
+	screenHeight = 1080
+	playerSize   = 50
+	enemySize    = 20
 )
 
 type Game struct {
-	playerX  float32
-	playerY  float32
-	enemies  []Enemy
-	minuteur int
+	background       *ebiten.Image
+	playerX          float32
+	playerY          float32
+	playerImg        *ebiten.Image
+	enemies          []Enemy
+	enemyImg         *ebiten.Image
+	tempsSpawnEnnemi int
 }
 
 type Enemy struct {
@@ -71,8 +74,8 @@ func (g *Game) Update() error {
 		}
 	}
 
-	g.minuteur += 1
-	if g.minuteur >= 240 {
+	g.tempsSpawnEnnemi += 1
+	if g.tempsSpawnEnnemi >= 120 {
 		min := 0
 		max := screenWidth - playerSize
 
@@ -81,15 +84,27 @@ func (g *Game) Update() error {
 			enemyY: float32(min + rand.IntN((max)-min+1)),
 		})
 
-		g.minuteur = 0
+		g.tempsSpawnEnnemi = 0
 	}
 	return nil
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	vector.FillRect(screen, g.playerX, g.playerY, playerSize, playerSize, color.White, true)
+	screen.DrawImage(g.background, nil)
+
+	opPlayer := &ebiten.DrawImageOptions{}
+	w, h := g.playerImg.Bounds().Dx(), g.playerImg.Bounds().Dy()
+	opPlayer.GeoM.Scale(float64(playerSize)/float64(w), float64(playerSize)/float64(h))
+	opPlayer.GeoM.Translate(float64(g.playerX), float64(g.playerY))
+
+	screen.DrawImage(g.playerImg, opPlayer)
+
 	for i := range g.enemies {
-		vector.FillRect(screen, g.enemies[i].enemyX, g.enemies[i].enemyY, playerSize, playerSize, color.RGBA{255, 0, 0, 255}, true)
+		opEnemy := &ebiten.DrawImageOptions{}
+		w, h := g.enemyImg.Bounds().Dx(), g.enemyImg.Bounds().Dy()
+		opEnemy.GeoM.Scale(float64(enemySize)/float64(w), float64(enemySize)/float64(h))
+		opEnemy.GeoM.Translate(float64(g.enemies[i].enemyX), float64(g.enemies[i].enemyY))
+		screen.DrawImage(g.enemyImg, opEnemy)
 	}
 
 }
@@ -102,9 +117,27 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 func main() {
 	ebiten.SetWindowSize(screenWidth, screenHeight)
 	ebiten.SetWindowTitle("Grid Survivor")
+	background, _, err := ebitenutil.NewImageFromFile("assets/background.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	playerImg, _, err := ebitenutil.NewImageFromFile("assets/joueur_face.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	enemyImg, _, err := ebitenutil.NewImageFromFile("assets/enemy_face.png")
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	game := &Game{
-		playerX: 320,
-		playerY: 240,
+		background: background,
+		playerX:    320,
+		playerY:    240,
+		playerImg:  playerImg,
+		enemyImg:   enemyImg,
 		enemies: []Enemy{
 			{enemyX: 50, enemyY: 50},
 		},
